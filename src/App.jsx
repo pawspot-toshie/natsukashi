@@ -336,6 +336,7 @@ function App() {
     isPreviewMode ? loadPreviewOnboardingStep() : loadOnboardingStep()
   );
   const [isTreeUpdating, setIsTreeUpdating] = useState(false);
+  const importInputRef = useRef(null);
 
   const selectedPerson = useMemo(
     () => people.find((person) => person.id === selectedPersonId) ?? null,
@@ -488,6 +489,75 @@ function App() {
     setIsAddingStory(false);
   }
 
+  function handleExportBackup() {
+    const payload = {
+      app: "natsukashi",
+      type: "backup",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      people
+    };
+    const json = JSON.stringify(payload, null, 2);
+    const blob = new Blob([json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const stamp = new Date().toISOString().slice(0, 10);
+
+    link.href = url;
+    link.download = `natsukashi-backup-${stamp}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
+  function handleImportClick() {
+    importInputRef.current?.click();
+  }
+
+  function handleImportFile(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        const rawPeople = Array.isArray(parsed) ? parsed : parsed?.people;
+
+        if (!Array.isArray(rawPeople) || !rawPeople.length) {
+          window.alert("このファイルには家族の記録が見つかりませんでした。natsukashi で保存したバックアップファイルか確認してください。");
+          return;
+        }
+
+        const importedPeople = ensureStarterPerson(normalizePeople(rawPeople));
+        const shouldImport = window.confirm(
+          `${importedPeople.length}人ぶんの記録を読み込みます。\n今表示されている内容は、この記録に置き換わります。よろしいですか？`
+        );
+        if (!shouldImport) return;
+
+        setPeople(importedPeople);
+        setSelectedPersonId(null);
+        setIsAddingPerson(false);
+        setIsAddingStory(false);
+        setOnboardingStep(null);
+        localStorage.removeItem(isPreviewMode ? PREVIEW_ONBOARDING_STEP_KEY : ONBOARDING_STEP_KEY);
+        localStorage.setItem(isPreviewMode ? PREVIEW_ONBOARDING_DONE_KEY : ONBOARDING_DONE_KEY, "done");
+        window.alert("読み込みが完了しました。");
+      } catch {
+        window.alert("ファイルを読み込めませんでした。natsukashi で保存したバックアップファイルか確認してください。");
+      }
+    };
+
+    reader.onerror = () => {
+      window.alert("ファイルを読み込めませんでした。もう一度お試しください。");
+    };
+
+    reader.readAsText(file);
+  }
+
   return (
     <main className="app-shell">
       <header className="hero">
@@ -502,6 +572,31 @@ function App() {
           人を追加
         </button>
       </header>
+
+      <section className="backup-bar" aria-label="データのバックアップ">
+        <div className="backup-text">
+          <strong>バックアップ</strong>
+          <span>
+            記録はこのブラウザの中だけに保存されます。ときどきファイルに保存しておくと、消えてしまう心配がありません。
+          </span>
+        </div>
+        <div className="backup-actions">
+          <button className="secondary-button compact-button" type="button" onClick={handleExportBackup}>
+            バックアップを保存
+          </button>
+          <button className="secondary-button compact-button" type="button" onClick={handleImportClick}>
+            バックアップから復元
+          </button>
+          <input
+            ref={importInputRef}
+            type="file"
+            accept="application/json,.json"
+            onChange={handleImportFile}
+            style={{ display: "none" }}
+            data-testid="import-backup-input"
+          />
+        </div>
+      </section>
 
       {isPreviewMode ? (
         <section className="preview-banner" aria-label="初回体験プレビュー">

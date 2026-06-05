@@ -205,6 +205,56 @@ h4 {
   line-height: 1.5;
 }
 
+.backup-bar {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+  padding: 14px 18px;
+  border: 1px solid var(--line-soft);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+
+.backup-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.backup-text strong {
+  color: var(--accent-dark);
+  font-size: 1.02rem;
+}
+
+.backup-text span {
+  color: var(--muted);
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.backup-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 760px) {
+  .backup-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .backup-actions {
+    flex-direction: column;
+  }
+}
+
 @keyframes guide-card-in {
   from {
     opacity: 0;
